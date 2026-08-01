@@ -1,0 +1,21 @@
+spring.application.name=rastreador
+
+# Banco de dados SQLite (arquivo local foody.db, ignorado pelo git)
+spring.datasource.url=jdbc:sqlite:foody.db
+spring.datasource.driver-class-name=org.sqlite.JDBC
+spring.datasource.hikari.maximum-pool-size=1
+
+# JPA / Hibernate com o dialeto SQLite da comunidade
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.properties.hibernate.dialect=org.hibernate.community.dialect.SQLiteDialect
+spring.jpa.show-sql=false
+spring.jpa.open-in-view=false
+
+# JWT: defina a variavel de ambiente JWT_SECRET antes de subir a aplicacao.
+# Gere um segredo forte, por exemplo:
+#   export JWT_SECRET=$(openssl rand -base64 48)
+app.jwt.secret=${JWT_SECRET}
+app.jwt.expiration-ms=86400000
+
+# Swagger / OpenAPI
+springdoc.swagger-ui.path=/swagger-ui.html

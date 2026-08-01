@@ -1,0 +1,29 @@
+# Build backend
+target/
+*.class
+
+# Banco de dados local
+*.db
+*.db-journal
+*.sqlite
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+
+# Variaveis de ambiente
+.env
+.env.local
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

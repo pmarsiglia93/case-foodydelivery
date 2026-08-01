@@ -49,7 +49,7 @@ linha do tempo que separa um CRUD de pedidos de um rastreador de verdade.
 | --- | --- |
 | React 18 + TypeScript | Tipagem nos contratos da API, que pega erro de integracao em tempo de compilacao |
 | Vite | Citado como diferencial na vaga, e o dev server sobe em menos de um segundo |
-| MUI v5 | Citado como diferencial na vaga, e entrega componentes prontos como Chip, Timeline e DataGrid sem custo de design |
+| MUI v5 | Citado como diferencial na vaga, e entrega componentes prontos como Card, Chip e Timeline sem custo de design |
 | React Router v6 | Rotas aninhadas, que expressam bem layout e rota protegida |
 | Axios | Interceptors para injetar o token e reagir a 401 em um unico lugar |
 | react-hook-form | Formulario de pedido com itens dinamicos sem re-render a cada tecla |
@@ -71,12 +71,15 @@ case-foodydelivery/
 │       └── exception/    excecoes de dominio e GlobalExceptionHandler
 └── frontend/
     └── src/
-        ├── api/          cliente axios e funcoes por recurso
-        ├── components/   AppLayout, PrivateRoute, OrderCard, OrderTimeline, StatusActions
+        ├── api/          client (axios com interceptors), auth, orders
+        ├── components/   AppLayout, PrivateRoute, OrderCard, OrderStatusChip, OrderTimeline, StatusActions, PasswordField, StateFeedback
+        ├── constants/    orderStatus (rotulos e cor de cada status)
         ├── contexts/     AuthContext, FeedbackContext
         ├── hooks/        useAuth, useOrders, useFeedback
         ├── pages/        Login, Register, Orders, NewOrder, OrderDetail
-        └── types/        contratos da API
+        ├── types/        contratos da API
+        ├── utils/        format (moeda e data no padrao pt-BR)
+        └── theme.ts      tema MUI da aplicacao
 ```
 
 ## Como rodar
@@ -189,11 +192,11 @@ cd backend
 mvn test
 ```
 
-Sao 41 testes. A escolha foi cobrir o que importa em vez de perseguir percentual:
+Sao 43 testes. A escolha foi cobrir o que importa em vez de perseguir percentual:
 
 - `OrderStatusTest`: todas as transicoes validas e invalidas do enum, incluindo os estados finais
-- `OrderServiceTest`: criacao com calculo de total, registro de historico e recusa de transicao invalida sem persistir nada, com Mockito
-- `OrderIntegrationTest`: ciclo de vida completo via MockMvc, de `RECEBIDO` ate `ENTREGUE`, mais 409 em transicao invalida, filtro por status, 404 e 401
+- `OrderServiceTest`: criacao com calculo de total, registro de historico, marcacao de `updatedAt` na transicao e recusa de transicao invalida sem persistir nada, com Mockito
+- `OrderIntegrationTest`: ciclo de vida completo via MockMvc, de `RECEBIDO` ate `ENTREGUE`, mais 409 em transicao invalida, filtro por status, 404, 401 e conferencia de que o `updatedAt` devolvido no PATCH e o mesmo que fica gravado
 - `AuthIntegrationTest` e `JwtServiceTest`: cadastro, login, e-mail duplicado, credenciais invalidas e rota protegida sem token
 
 No frontend, `npm run build` roda `tsc` antes do bundle, entao um erro de contrato com a API quebra o build.

@@ -12,6 +12,7 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import DeliveryDiningIcon from '@mui/icons-material/DeliveryDining'
 import { extractErrorMessage } from '../api/client'
+import { PasswordField } from '../components/PasswordField'
 import { useAuth } from '../hooks/useAuth'
 import { useFeedback } from '../hooks/useFeedback'
 
@@ -85,9 +86,8 @@ export function RegisterPage() {
                   pattern: { value: /\S+@\S+\.\S+/, message: 'E-mail invalido' },
                 })}
               />
-              <TextField
+              <PasswordField
                 label="Senha"
-                type="password"
                 autoComplete="new-password"
                 fullWidth
                 error={Boolean(errors.password)}

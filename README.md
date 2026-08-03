@@ -203,14 +203,22 @@ No frontend, `npm run build` roda `tsc` antes do bundle, entao um erro de contra
 
 ## Decisoes de arquitetura
 
-**A maquina de estados vive no enum `OrderStatus`.** O enunciado lista os status
-possiveis mas nao define quais transicoes sao validas, o que e a decisao mais
-relevante do desafio. Adotei o fluxo linear de uma operacao de delivery real, com
-cancelamento permitido enquanto o pedido nao foi entregue. A regra fica em
-`OrderStatus.canTransitionTo`, uma unica fonte de verdade consultada pelo service,
-pelos testes e exposta na API pelo campo `allowedTransitions`. O frontend usa esse
-campo para decidir quais botoes exibir, entao a regra nao aparece duplicada no
-React. Se amanha entrar um status novo, a UI acompanha sem alteracao.
+**A maquina de estados vive no enum `OrderStatus`.** O enunciado lista os cinco
+status possiveis mas nao diz quais transicoes sao validas, e essa lacuna e a
+decisao mais relevante do desafio. Adotei o fluxo linear de uma operacao de
+delivery real, com cancelamento permitido enquanto o pedido nao foi entregue.
+
+Tres alternativas foram consideradas e descartadas:
+
+- **Permitir qualquer transicao entre status.** Seria o caminho mais rapido, mas transforma o status em um campo de texto com nome bonito. Um pedido poderia sair de `RECEBIDO` direto para `ENTREGUE` sem nunca ter sido preparado, e o rastreamento perderia o sentido, porque a linha do tempo deixaria de refletir a operacao fisica.
+- **Permitir retroceder status, por exemplo de `SAIU_PARA_ENTREGA` para `EM_PREPARO`.** Resolveria erro de digitacao do operador, mas confunde dois conceitos diferentes: o que aconteceu e o que foi digitado errado. Correcao de lancamento indevido e um caso de estorno, com trilha propria de auditoria, nao uma transicao normal do pedido. Como o historico e append-only, permitir a volta produziria uma linha do tempo que se contradiz.
+- **Permitir cancelar um pedido ja entregue.** Cancelamento e uma decisao sobre um pedido que ainda esta em curso. Depois que a comida chegou ao cliente, o evento correto e devolucao ou reembolso, que tem regras financeiras proprias e nao pertencem a este escopo. Por isso `ENTREGUE` e final.
+
+A regra fica em `OrderStatus.canTransitionTo`, uma unica fonte de verdade
+consultada pelo service, pelos testes e exposta na API pelo campo
+`allowedTransitions`. O frontend usa esse campo para decidir quais botoes exibir,
+entao a regra nao aparece duplicada no React. Se amanha entrar um status novo, a
+UI acompanha sem alteracao.
 
 **O historico e uma entidade separada, nao um campo.** `Order` guarda o estado
 atual e `OrderStatusHistory` guarda a linha do tempo. Foi o que permitiu entregar

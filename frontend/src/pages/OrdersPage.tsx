@@ -117,9 +117,9 @@ export function OrdersPage() {
       ) : null}
 
       {!loading && !error && orders.length > 0 ? (
-        <Grid container spacing={2}>
+        <Grid container spacing={2} alignItems="stretch">
           {orders.map((order) => (
-            <Grid item xs={12} md={6} key={order.id}>
+            <Grid item xs={12} sm={6} lg={4} key={order.id}>
               <OrderCard
                 order={order}
                 updating={updatingId === order.id}

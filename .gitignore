@@ -16,10 +16,11 @@ dist/
 .env
 .env.local
 
-# IDEs
+# IDEs e ferramentas
 .idea/
 *.iml
 .vscode/
+.claude/
 
 # Sistema operacional
 .DS_Store

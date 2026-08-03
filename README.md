@@ -240,6 +240,19 @@ usuario digita, mas o valor gravado vem sempre da soma feita em `Order`, com
 - SQLite com pool de uma conexao. O SQLite serializa escritas, entao um pool maior so traria `SQLITE_BUSY`. Em producao, PostgreSQL.
 - Sem testes automatizados de frontend. Preferi investir o tempo de teste no backend, onde esta a regra de negocio avaliada, e garantir o frontend com tipagem estrita e build que falha em erro de contrato.
 
+**As quatro vulnerabilidades do `npm audit` ficaram sem correcao, por decisao
+avaliada.** Duas estao no esbuild, alcancado pelo Vite, e afetam apenas o
+servidor de desenvolvimento, que nao existe em execucao real e nao entra no
+bundle de producao. As outras duas estao no React Router e dependem de cenarios
+que este projeto nao tem: hidratacao com renderizacao no servidor, que a
+aplicacao nao usa por ser uma SPA, e navegacao com URL vinda do usuario, sendo
+que aqui todos os destinos sao literais no codigo. Aplicar as correcoes exigiria
+subir Vite e React Router para versoes major novas, o que reconstruiria a cadeia
+de build e o roteamento inteiro as vesperas da entrega. Entre um risco concreto
+de quebrar o que funciona e um risco teorico sem caminho de exploracao, mantive
+as versoes atuais. Em um projeto com vida longa, a atualizacao entraria logo
+depois da entrega, com tempo para regredir a aplicacao inteira.
+
 ## O que eu faria com mais tempo
 
 - WebSocket ou SSE para o status chegar na tela sem refresh, que e o comportamento natural de um rastreador

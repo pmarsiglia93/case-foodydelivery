@@ -8,8 +8,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -105,6 +109,30 @@ class OrderIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id == %d)]".formatted(id), hasSize(0)));
+    }
+
+    @Test
+    @DisplayName("devolve no PATCH o mesmo updatedAt que fica gravado no pedido")
+    void deveDevolverUpdatedAtAtualizadoNaMudancaDeStatus() throws Exception {
+        long id = criarPedido();
+
+        String respostaPatch = mudarStatus(id, "EM_PREPARO")
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        JsonNode patch = objectMapper.readTree(respostaPatch);
+        Instant criacao = Instant.parse(patch.get("createdAt").asText());
+        Instant atualizacao = Instant.parse(patch.get("updatedAt").asText());
+
+        assertThat(atualizacao).isAfter(criacao);
+
+        String respostaGet = mockMvc.perform(get("/api/orders/" + id).header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        Instant gravado = Instant.parse(objectMapper.readTree(respostaGet).get("updatedAt").asText());
+
+        // O SQLite guarda o timestamp com precisao de milissegundos, entao a
+        // comparacao trunca a mesma casa nos dois lados
+        assertThat(atualizacao.truncatedTo(ChronoUnit.MILLIS)).isEqualTo(gravado.truncatedTo(ChronoUnit.MILLIS));
     }
 
     @Test

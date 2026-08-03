@@ -87,6 +87,19 @@ class OrderServiceTest {
     }
 
     @Test
+    @DisplayName("marca updatedAt no momento da transicao, sem depender do flush do JPA")
+    void deveAtualizarUpdatedAtNaRespostaDaMudancaDeStatus() {
+        Order pedido = pedidoExistente();
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(pedido));
+        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        OrderResponse response = orderService.changeStatus(1L, OrderStatus.EM_PREPARO, usuario);
+
+        assertThat(response.updatedAt()).isAfter(response.createdAt());
+        assertThat(response.updatedAt()).isEqualTo(pedido.getUpdatedAt());
+    }
+
+    @Test
     @DisplayName("recusa transicao que a maquina de estados nao permite e nao persiste nada")
     void deveRecusarTransicaoInvalida() {
         Order pedido = pedidoExistente();

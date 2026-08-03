@@ -15,7 +15,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -96,6 +95,10 @@ public class Order {
         OrderStatus previous = this.status;
         this.status = newStatus;
         this.statusHistory.add(new OrderStatusHistory(this, previous, newStatus, changedBy));
+        // A marcacao acontece aqui, e nao em um callback @PreUpdate, porque o
+        // callback so roda no flush, depois que a resposta ja foi montada, e
+        // devolveria ao cliente um instante diferente do que fica gravado
+        this.updatedAt = Instant.now();
     }
 
     private void addItem(OrderItem item) {
@@ -108,11 +111,6 @@ public class Order {
                 .map(OrderItem::getSubtotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
                 .setScale(MONEY_SCALE, RoundingMode.HALF_UP);
-    }
-
-    @PreUpdate
-    void onUpdate() {
-        this.updatedAt = Instant.now();
     }
 
     public Long getId() {

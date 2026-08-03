@@ -16,10 +16,11 @@ dist/
 .env
 .env.local
 
-# IDEs
+# IDEs e ferramentas
 .idea/
 *.iml
 .vscode/
+.claude/
 
 # Sistema operacional
 .DS_Store
@@ -27,3 +28,9 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Artefatos internos de processo, que nao fazem parte da entrega
+AUDITORIA.md
+RELATORIO_AUDITORIA.md
+CORRECOES.md
+FECHAMENTO.md

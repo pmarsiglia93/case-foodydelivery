@@ -84,26 +84,37 @@ case-foodydelivery/
 
 ## Como rodar
 
-Requisitos: Java 21, Maven 3.9+, Node 20+.
+O projeto tem duas partes que rodam ao mesmo tempo: o **backend** (a API) e o
+**frontend** (a interface). Suba o backend primeiro e o frontend depois, cada um
+no seu terminal, e acesse pelo navegador.
 
-### Backend
+Requisitos: Git, Java 21, Maven 3.9 ou superior, Node 20 ou superior.
+
+Primeiro, clone o repositorio:
+
+```bash
+git clone https://github.com/pmarsiglia93/case-foodydelivery.git
+cd case-foodydelivery
+```
+
+### 1. Backend (terminal 1)
 
 ```bash
 cd backend
-export JWT_SECRET=$(openssl rand -base64 48)
+export JWT_SECRET="um-texto-secreto-com-32-caracteres-ou-mais"
 mvn spring-boot:run
 ```
 
-A API sobe em `http://localhost:8080`. O arquivo `foody.db` e criado na pasta
-`backend/` na primeira execucao e o schema e gerado pelo Hibernate.
+A API sobe em http://localhost:8080. Na primeira execucao o arquivo `foody.db` e
+criado na pasta `backend/` e o schema e gerado automaticamente pelo Hibernate.
 
 O `JWT_SECRET` e obrigatorio e nao tem valor padrao no repositorio, de proposito.
-O arquivo `src/main/resources/application.properties.example` documenta todas as
-propriedades usadas.
+Serve qualquer texto com 32 caracteres ou mais; se preferir um valor aleatorio,
+use `export JWT_SECRET=$(openssl rand -base64 48)`. No Windows, com PowerShell,
+troque a linha do export por
+`$env:JWT_SECRET = "um-texto-secreto-com-32-caracteres-ou-mais"`.
 
-### Frontend
-
-Em outro terminal:
+### 2. Frontend (terminal 2)
 
 ```bash
 cd frontend
@@ -111,9 +122,24 @@ npm install
 npm run dev
 ```
 
-A aplicacao sobe em `http://localhost:5173` e aponta para `http://localhost:8080`.
-Para usar outra URL de API, copie `.env.example` para `.env` e ajuste `VITE_API_URL`.
-O CORS do backend ja libera a origem `http://localhost:5173`.
+A interface sobe em http://localhost:5173 e ja aponta para a API em
+http://localhost:8080, origem que o CORS do backend libera. Para usar outra URL
+de API, copie `.env.example` para `.env` e ajuste `VITE_API_URL`.
+
+### 3. Acessar
+
+Abra http://localhost:5173 no navegador e entre com o usuario demo
+(`demo@foody.com` / `demo123`) ou crie uma conta pela tela de cadastro. A
+documentacao interativa da API fica em http://localhost:8080/swagger-ui.html.
+
+### Problemas comuns
+
+- **A aplicacao nao sobe e reclama de `JWT_SECRET`:** a variavel de ambiente nao
+  foi definida no terminal do backend. Exporte-a antes de rodar `mvn spring-boot:run`.
+- **O login falha ou as telas ficam sem dados:** confirme que o backend esta no ar
+  em http://localhost:8080. O frontend depende dele.
+- **Porta 8080 ou 5173 ocupada:** encerre o processo que esta usando a porta antes
+  de subir a parte correspondente.
 
 ## Usuario demo
 

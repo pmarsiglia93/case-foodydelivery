@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import Button from '@mui/material/Button'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
@@ -49,18 +50,33 @@ export function StatusActions({
   return (
     <>
       <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-        {allowedTransitions.map((status) => (
-          <Button
-            key={status}
-            size={size}
-            variant={status === 'CANCELADO' ? 'outlined' : 'contained'}
-            color={status === 'CANCELADO' ? 'error' : 'primary'}
-            disabled={disabled}
-            onClick={() => handleClick(status)}
-          >
-            {status === 'CANCELADO' ? 'Cancelar' : `Avancar para ${ORDER_STATUS_META[status].label}`}
-          </Button>
-        ))}
+        {allowedTransitions.map((status) =>
+          status === 'CANCELADO' ? (
+            <Button
+              key={status}
+              size={size}
+              variant="outlined"
+              color="error"
+              disabled={disabled}
+              onClick={() => handleClick(status)}
+            >
+              Cancelar
+            </Button>
+          ) : (
+            <Button
+              key={status}
+              size={size}
+              variant="contained"
+              color="primary"
+              disabled={disabled}
+              endIcon={<ArrowForwardIcon />}
+              onClick={() => handleClick(status)}
+              title={`Avancar para ${ORDER_STATUS_META[status].label}`}
+            >
+              {ORDER_STATUS_META[status].label}
+            </Button>
+          ),
+        )}
       </Stack>
 
       <Dialog

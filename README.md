@@ -49,7 +49,7 @@ linha do tempo que separa um CRUD de pedidos de um rastreador de verdade.
 | --- | --- |
 | React 18 + TypeScript | Tipagem nos contratos da API, que pega erro de integracao em tempo de compilacao |
 | Vite | Citado como diferencial na vaga, e o dev server sobe em menos de um segundo |
-| MUI v5 | Citado como diferencial na vaga, e entrega componentes prontos como Chip, Timeline e DataGrid sem custo de design |
+| MUI v5 | Citado como diferencial na vaga, e entrega componentes prontos como Card, Chip e Timeline sem custo de design |
 | React Router v6 | Rotas aninhadas, que expressam bem layout e rota protegida |
 | Axios | Interceptors para injetar o token e reagir a 401 em um unico lugar |
 | react-hook-form | Formulario de pedido com itens dinamicos sem re-render a cada tecla |
@@ -71,12 +71,15 @@ case-foodydelivery/
 │       └── exception/    excecoes de dominio e GlobalExceptionHandler
 └── frontend/
     └── src/
-        ├── api/          cliente axios e funcoes por recurso
-        ├── components/   AppLayout, PrivateRoute, OrderCard, OrderTimeline, StatusActions
+        ├── api/          client (axios com interceptors), auth, orders
+        ├── components/   AppLayout, PrivateRoute, OrderCard, OrderStatusChip, OrderTimeline, StatusActions, PasswordField, StateFeedback
+        ├── constants/    orderStatus (rotulos e cor de cada status)
         ├── contexts/     AuthContext, FeedbackContext
         ├── hooks/        useAuth, useOrders, useFeedback
         ├── pages/        Login, Register, Orders, NewOrder, OrderDetail
-        └── types/        contratos da API
+        ├── types/        contratos da API
+        ├── utils/        format (moeda e data no padrao pt-BR)
+        └── theme.ts      tema MUI da aplicacao
 ```
 
 ## Como rodar
@@ -189,25 +192,33 @@ cd backend
 mvn test
 ```
 
-Sao 41 testes. A escolha foi cobrir o que importa em vez de perseguir percentual:
+Sao 43 testes. A escolha foi cobrir o que importa em vez de perseguir percentual:
 
 - `OrderStatusTest`: todas as transicoes validas e invalidas do enum, incluindo os estados finais
-- `OrderServiceTest`: criacao com calculo de total, registro de historico e recusa de transicao invalida sem persistir nada, com Mockito
-- `OrderIntegrationTest`: ciclo de vida completo via MockMvc, de `RECEBIDO` ate `ENTREGUE`, mais 409 em transicao invalida, filtro por status, 404 e 401
+- `OrderServiceTest`: criacao com calculo de total, registro de historico, marcacao de `updatedAt` na transicao e recusa de transicao invalida sem persistir nada, com Mockito
+- `OrderIntegrationTest`: ciclo de vida completo via MockMvc, de `RECEBIDO` ate `ENTREGUE`, mais 409 em transicao invalida, filtro por status, 404, 401 e conferencia de que o `updatedAt` devolvido no PATCH e o mesmo que fica gravado
 - `AuthIntegrationTest` e `JwtServiceTest`: cadastro, login, e-mail duplicado, credenciais invalidas e rota protegida sem token
 
 No frontend, `npm run build` roda `tsc` antes do bundle, entao um erro de contrato com a API quebra o build.
 
 ## Decisoes de arquitetura
 
-**A maquina de estados vive no enum `OrderStatus`.** O enunciado lista os status
-possiveis mas nao define quais transicoes sao validas, o que e a decisao mais
-relevante do desafio. Adotei o fluxo linear de uma operacao de delivery real, com
-cancelamento permitido enquanto o pedido nao foi entregue. A regra fica em
-`OrderStatus.canTransitionTo`, uma unica fonte de verdade consultada pelo service,
-pelos testes e exposta na API pelo campo `allowedTransitions`. O frontend usa esse
-campo para decidir quais botoes exibir, entao a regra nao aparece duplicada no
-React. Se amanha entrar um status novo, a UI acompanha sem alteracao.
+**A maquina de estados vive no enum `OrderStatus`.** O enunciado lista os cinco
+status possiveis mas nao diz quais transicoes sao validas, e essa lacuna e a
+decisao mais relevante do desafio. Adotei o fluxo linear de uma operacao de
+delivery real, com cancelamento permitido enquanto o pedido nao foi entregue.
+
+Tres alternativas foram consideradas e descartadas:
+
+- **Permitir qualquer transicao entre status.** Seria o caminho mais rapido, mas transforma o status em um campo de texto com nome bonito. Um pedido poderia sair de `RECEBIDO` direto para `ENTREGUE` sem nunca ter sido preparado, e o rastreamento perderia o sentido, porque a linha do tempo deixaria de refletir a operacao fisica.
+- **Permitir retroceder status, por exemplo de `SAIU_PARA_ENTREGA` para `EM_PREPARO`.** Resolveria erro de digitacao do operador, mas confunde dois conceitos diferentes: o que aconteceu e o que foi digitado errado. Correcao de lancamento indevido e um caso de estorno, com trilha propria de auditoria, nao uma transicao normal do pedido. Como o historico e append-only, permitir a volta produziria uma linha do tempo que se contradiz.
+- **Permitir cancelar um pedido ja entregue.** Cancelamento e uma decisao sobre um pedido que ainda esta em curso. Depois que a comida chegou ao cliente, o evento correto e devolucao ou reembolso, que tem regras financeiras proprias e nao pertencem a este escopo. Por isso `ENTREGUE` e final.
+
+A regra fica em `OrderStatus.canTransitionTo`, uma unica fonte de verdade
+consultada pelo service, pelos testes e exposta na API pelo campo
+`allowedTransitions`. O frontend usa esse campo para decidir quais botoes exibir,
+entao a regra nao aparece duplicada no React. Se amanha entrar um status novo, a
+UI acompanha sem alteracao.
 
 **O historico e uma entidade separada, nao um campo.** `Order` guarda o estado
 atual e `OrderStatusHistory` guarda a linha do tempo. Foi o que permitiu entregar
@@ -228,6 +239,19 @@ usuario digita, mas o valor gravado vem sempre da soma feita em `Order`, com
 - `ddl-auto=update` no lugar de migracoes versionadas. Suficiente para avaliacao local, inadequado para producao, onde entraria Flyway.
 - SQLite com pool de uma conexao. O SQLite serializa escritas, entao um pool maior so traria `SQLITE_BUSY`. Em producao, PostgreSQL.
 - Sem testes automatizados de frontend. Preferi investir o tempo de teste no backend, onde esta a regra de negocio avaliada, e garantir o frontend com tipagem estrita e build que falha em erro de contrato.
+
+**As quatro vulnerabilidades do `npm audit` ficaram sem correcao, por decisao
+avaliada.** Duas estao no esbuild, alcancado pelo Vite, e afetam apenas o
+servidor de desenvolvimento, que nao existe em execucao real e nao entra no
+bundle de producao. As outras duas estao no React Router e dependem de cenarios
+que este projeto nao tem: hidratacao com renderizacao no servidor, que a
+aplicacao nao usa por ser uma SPA, e navegacao com URL vinda do usuario, sendo
+que aqui todos os destinos sao literais no codigo. Aplicar as correcoes exigiria
+subir Vite e React Router para versoes major novas, o que reconstruiria a cadeia
+de build e o roteamento inteiro as vesperas da entrega. Entre um risco concreto
+de quebrar o que funciona e um risco teorico sem caminho de exploracao, mantive
+as versoes atuais. Em um projeto com vida longa, a atualizacao entraria logo
+depois da entrega, com tempo para regredir a aplicacao inteira.
 
 ## O que eu faria com mais tempo
 
